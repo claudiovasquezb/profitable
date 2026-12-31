@@ -113,6 +113,16 @@ export function SidePanel({ session }: SidePanelProps) {
   const [orders, setOrders] = useState<Order[]>([]);
   const [metrics, setMetrics] = useState<Metrics | null>(null);
   const [isLoading, setIsLoading] = useState({ orders: true, metrics: true });
+  
+  // Crosshair sync state
+  const [crosshairData, setCrosshairData] = useState<{
+    time: number;
+    open?: number;
+    high?: number;
+    low?: number;
+    close?: number;
+    volume?: number;
+  } | null>(null);
 
   const closedTrades = session.trades.filter(t => t.exit_time && t.pnl !== null);
   const totalRealizedPnL = closedTrades.reduce((sum, t) => sum + (t.pnl || 0), 0);
@@ -157,6 +167,26 @@ export function SidePanel({ session }: SidePanelProps) {
     };
     fetchMetrics();
   }, [session.id]);
+
+  // Crosshair sync listener
+  useEffect(() => {
+    const handleCrosshair = (event: CustomEvent) => {
+      const data = event.detail;
+      if (data.time) {
+        setCrosshairData({
+          time: data.time,
+          open: data.open,
+          high: data.high,
+          low: data.low,
+          close: data.close,
+          volume: data.volume,
+        });
+      }
+    };
+
+    window.addEventListener('chart-crosshair', handleCrosshair as EventListener);
+    return () => window.removeEventListener('chart-crosshair', handleCrosshair as EventListener);
+  }, []);
 
   const cancelOrder = async (orderId: string) => {
     try {
@@ -448,6 +478,51 @@ export function SidePanel({ session }: SidePanelProps) {
                       <div><span className="text-gray-500">Unrealized P&L:</span> <span className={`font-mono ${pnlColor(unrealizedPnL)}`}>{formatPnL(unrealizedPnL)}</span></div>
                     </div>
                   </div>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+        
+        {/* Crosshair Info Panel */}
+        {crosshairData && (
+          <div className="mt-4 pt-4 border-t border-gray-700 animate-fade-in">
+            <div className="text-xs font-medium text-gray-400 mb-2">Crosshair Data</div>
+            <div className="space-y-1 text-xs">
+              <div className="flex justify-between">
+                <span className="text-gray-500">Time:</span>
+                <span className="font-mono text-white">
+                  {new Date(crosshairData.time * 1000).toLocaleString()}
+                </span>
+              </div>
+              {crosshairData.open !== undefined && (
+                <div className="flex justify-between">
+                  <span className="text-gray-500">Open:</span>
+                  <span className="font-mono text-white">{crosshairData.open!.toLocaleString()}</span>
+                </div>
+              )}
+              {crosshairData.high !== undefined && (
+                <div className="flex justify-between">
+                  <span className="text-gray-500">High:</span>
+                  <span className="font-mono text-green-400">{crosshairData.high!.toLocaleString()}</span>
+                </div>
+              )}
+              {crosshairData.low !== undefined && (
+                <div className="flex justify-between">
+                  <span className="text-gray-500">Low:</span>
+                  <span className="font-mono text-red-400">{crosshairData.low!.toLocaleString()}</span>
+                </div>
+              )}
+              {crosshairData.close !== undefined && (
+                <div className="flex justify-between">
+                  <span className="text-gray-500">Close:</span>
+                  <span className="font-mono text-white">{crosshairData.close!.toLocaleString()}</span>
+                </div>
+              )}
+              {crosshairData.volume !== undefined && (
+                <div className="flex justify-between">
+                  <span className="text-gray-500">Volume:</span>
+                  <span className="font-mono text-gray-400">{crosshairData.volume!.toLocaleString()}</span>
                 </div>
               )}
             </div>

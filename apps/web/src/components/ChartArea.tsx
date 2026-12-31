@@ -396,11 +396,22 @@ export function ChartArea({ session, onTimeframeChange, onCancelOrder }: ChartAr
     });
     resizeObserver.observe(containerRef.current);
 
-    // Crosshair sync
+    // Crosshair sync - dispatch OHLCV data for side panel
     chart.subscribeCrosshairMove((param) => {
       if (param.time) {
+        // Get price data from the candle series at this time
+        // @ts-expect-error - dataByTime exists at runtime but not in types
+        const priceData = candleSeriesRef.current?.dataByTime(param.time);
+        
         window.dispatchEvent(new CustomEvent('chart-crosshair', {
-          detail: { time: param.time },
+          detail: { 
+            time: param.time,
+            open: priceData?.open,
+            high: priceData?.high,
+            low: priceData?.low,
+            close: priceData?.close,
+            volume: priceData?.volume,
+          },
         }));
       }
     });

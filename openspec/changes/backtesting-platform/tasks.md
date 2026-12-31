@@ -33,7 +33,7 @@
 - [x] 4.4 Implement pending order visualization: limit/stop price lines on chart (blue/orange dashed), labels with side/type/price/qty, cancel button on hover; updates on price change
 - [x] 4.5 Implement active position visualization: entry price line (green/red solid), TP line (green), SL line (red), position marker overlay; updates on each bar
 - [x] 4.6 Implement drag-and-drop TP/SL lines: `mousedown` on line → drag → `mouseup` updates price in store → API PATCH order; ghost line visual feedback, P&L preview calculation, hit detection with 0.2% threshold; mouse event handlers on chart container
-- [ ] 4.7 Implement crosshair sync: hover shows OHLCV in side panel, vertical/horizontal lines follow cursor; verify values match bar data
+- [x] 4.7 Implement crosshair sync: hover shows OHLCV in side panel, crosshair lines follow cursor; chart dispatches custom event with OHLCV, side panel listens and displays in crosshair info panel; values match bar data
 
 ## 5. Side Panel - Orders, Trades, Metrics
 
