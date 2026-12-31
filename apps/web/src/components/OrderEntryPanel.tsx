@@ -160,6 +160,7 @@ export function OrderEntryPanel({ session }: OrderEntryPanelProps) {
         <button
           type="button"
           onClick={() => setSide('buy')}
+          aria-label="Buy Market"
           className={`flex-1 py-2.5 rounded-lg font-medium transition-colors ${
             side === 'buy'
               ? 'bg-green-600 text-white'
@@ -172,6 +173,7 @@ export function OrderEntryPanel({ session }: OrderEntryPanelProps) {
         <button
           type="button"
           onClick={() => setSide('sell')}
+          aria-label="Sell Market"
           className={`flex-1 py-2.5 rounded-lg font-medium transition-colors ${
             side === 'sell'
               ? 'bg-red-600 text-white'
@@ -321,6 +323,7 @@ export function OrderEntryPanel({ session }: OrderEntryPanelProps) {
               }
             }}
             disabled={isSubmitting}
+            aria-label="Close Position"
             className="px-4 py-2.5 bg-yellow-600 hover:bg-yellow-700 text-white rounded-lg font-medium transition-colors disabled:opacity-50"
           >
             Close Position

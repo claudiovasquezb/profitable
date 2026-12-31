@@ -306,6 +306,7 @@ export function SidePanel({ session }: SidePanelProps) {
                     {order.status === 'pending' && (
                       <button
                         onClick={() => cancelOrder(order.id)}
+                        aria-label="Cancel Order"
                         className="w-full py-1.5 text-xs text-red-400 hover:text-red-300 bg-red-900/20 rounded transition-colors"
                       >
                         Cancel Order

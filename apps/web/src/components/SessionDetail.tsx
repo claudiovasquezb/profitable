@@ -10,6 +10,8 @@ import { ChevronLeftIcon, TrendingUpIcon, TrendingDownIcon, MinusIcon, Loader2Ic
 import { OrderEntryPanel } from './OrderEntryPanel';
 import { SidePanel } from './SidePanel';
 import { ChartArea } from './ChartArea';
+import { useKeyboardShortcuts, KeyboardShortcutsHelp } from '../hooks/useKeyboardShortcuts';
+import { useErrorToast, useSuccessToast } from '../components/Toast';
 
 // ============================================
 // Types
@@ -124,22 +126,71 @@ function SessionDetailContent({ session }: SessionDetailContentProps) {
 export function SessionDetailPage() {
   const navigate = useNavigate();
   const { id } = useParams<{ id: string }>();
-  const { currentSession, isLoadingSession, sessionError, fetchSessionDetail, clearCurrentSession } = useSessionStore();
+  const { 
+    currentSession, 
+    isLoadingSession, 
+    sessionError, 
+    fetchSessionDetail, 
+    clearCurrentSession,
+    fetchSessionDetail: fetchDetail 
+  } = useSessionStore();
+  
+  const showError = useErrorToast();
+  const showSuccess = useSuccessToast();
 
   const [sessionData, setSessionData] = useState<SessionDetailData | null>(null);
 
+  // Keyboard shortcuts
+  const handleBuyMarket = () => {
+    if (sessionData && !sessionData.current_position) {
+      // The OrderEntryPanel handles the actual order placement
+      // We could trigger a click on the Buy button programmatically
+      const buyBtn = document.querySelector('button[aria-label="Buy Market"]') as HTMLButtonElement;
+      buyBtn?.click();
+    }
+  };
+
+  const handleSellMarket = () => {
+    if (sessionData && !sessionData.current_position) {
+      const sellBtn = document.querySelector('button[aria-label="Sell Market"]') as HTMLButtonElement;
+      sellBtn?.click();
+    }
+  };
+
+  const handleCancelPending = () => {
+    // Find and click cancel button on pending order
+    const cancelBtn = document.querySelector('button[aria-label="Cancel Order"]') as HTMLButtonElement;
+    cancelBtn?.click();
+  };
+
+  const handleClosePosition = () => {
+    if (sessionData && sessionData.current_position) {
+      const closeBtn = document.querySelector('button[aria-label="Close Position"]') as HTMLButtonElement;
+      closeBtn?.click();
+    }
+  };
+
+  useKeyboardShortcuts({
+    onBuyMarket: handleBuyMarket,
+    onSellMarket: handleSellMarket,
+    onCancelPending: handleCancelPending,
+    onClosePosition: handleClosePosition,
+  });
+
   useEffect(() => {
     if (id) {
-      fetchSessionDetail(id).then(() => {
+      fetchDetail(id).then(() => {
         const state = useSessionStore.getState();
         if (state.currentSession) {
           setSessionData(state.currentSession as unknown as SessionDetailData);
         }
+      }).catch((err) => {
+        showError('Failed to load session', err.message);
       });
     } else {
       navigate('/sessions');
     }
-  }, [id, fetchSessionDetail, navigate]);
+  }, [id, fetchDetail, navigate, showError]);
 
   // Cleanup on unmount
   useEffect(() => {
@@ -172,6 +223,7 @@ export function SessionDetailPage() {
     <div className="flex flex-col h-[calc(100vh-64px)] bg-gray-900">
       <SessionHeader session={sessionData} onBack={() => navigate('/sessions')} />
       <SessionDetailContent session={sessionData} />
+      <KeyboardShortcutsHelp />
     </div>
   );
 }
