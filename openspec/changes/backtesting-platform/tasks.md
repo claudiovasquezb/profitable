@@ -2,7 +2,7 @@
 
 ## 1. Project Setup & Infrastructure (Docker-First)
 
-- [ ] 1.1 Initialize pnpm monorepo with workspace config (`pnpm-workspace.yaml`), root `package.json` with Turbo/npm scripts, verify `pnpm install` succeeds
+- [x] 1.1 Initialize pnpm monorepo with workspace config (`pnpm-workspace.yaml`), root `package.json` with Turbo/npm scripts, verify `pnpm install` succeeds
 - [ ] 1.2 Create `docker/Dockerfile.api` (Node 20 Alpine, pnpm, build + run), `docker/Dockerfile.web` (Node 20 build stage → Nginx Alpine serve stage), verify both build
 - [ ] 1.3 Create `docker/docker-compose.yml` (prod: api, web, postgres) and `docker/docker-compose.dev.yml` (extends prod, adds hot-reload volumes, ports 3001/5173), verify `docker compose -f docker/docker-compose.dev.yml up -d` starts all 3 services healthy
 - [ ] 1.4 Create `packages/shared` with TypeScript config, export `contracts.ts` (symbol specs: MYM, MNQ, ES, NQ, RTY with multiplier, tick size, exchange hours) and verify types compile in Docker

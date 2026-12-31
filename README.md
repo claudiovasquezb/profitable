@@ -25,5 +25,5 @@ docker compose -f docker/docker-compose.dev.yml logs -f
 
 ## Progress
 <!-- progreso:inicio -->
-░░░░░░░░░░░░░░░░░░░░ 0 % (0/32 tareas)
+█░░░░░░░░░░░░░░░░░░░ 3 % (1/32 tareas)
 <!-- progreso:fin -->
