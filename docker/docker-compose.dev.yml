@@ -46,6 +46,10 @@ services:
       - ../turbo.json:/app/turbo.json
       - ../tsconfig.json:/app/tsconfig.json
       - mcp_tokens_dev:/app/.mcp-tokens
+      - /app/apps/api/node_modules
+      - /app/packages/shared/node_modules
+      - /app/packages/mcp-client/node_modules
+      - /app/packages/db/node_modules
     command: pnpm --filter=api dev
     networks:
       - profitable-network-dev
@@ -70,6 +74,8 @@ services:
       - ../pnpm-lock.yaml:/app/pnpm-lock.yaml
       - ../turbo.json:/app/turbo.json
       - ../tsconfig.json:/app/tsconfig.json
+      - /app/apps/web/node_modules
+      - /app/packages/shared/node_modules
     command: pnpm --filter=web dev
     networks:
       - profitable-network-dev
