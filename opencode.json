@@ -1,0 +1,10 @@
+{
+  "mcp": {
+    "servers": {
+      "massive": {
+        "type": "remote",
+        "url": "https://mcp.massive.com/"
+      }
+    }
+  }
+}
