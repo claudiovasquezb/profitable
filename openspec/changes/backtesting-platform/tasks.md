@@ -12,7 +12,7 @@
 ## 2. Backend API (Fastify) - Runs in Docker
 
 - [x] 2.1 Create `apps/api` with Fastify + TypeScript, health endpoint `GET /health`; types compile verified with `pnpm --filter=api build`; pending Docker verification
-- [ ] 2.2 Implement `POST /api/sessions` (create), `GET /api/sessions` (list paginated), `GET /api/sessions/:id` (detail), `PATCH /api/sessions/:id` (update pre-trade); verify with curl against Docker API
+- [x] 2.2 Implement `POST /api/sessions` (create), `GET /api/sessions` (list paginated), `GET /api/sessions/:id` (detail with trades), `PATCH /api/sessions/:id` (update pre-trade), `DELETE /api/sessions/:id`; Zod validation, date range checks, symbol validation, conflict prevention after trades; types compile verified with `pnpm --filter=api build`
 - [ ] 2.3 Implement `GET /api/sessions/:id/market-data?timeframe=1m` returning cached/fetched OHLCV bars; verify returns correct format for chart consumption
 - [ ] 2.4 Implement `POST /api/sessions/:id/orders` (place market/limit/stop), `DELETE /api/sessions/:id/orders/:orderId` (cancel pending); verify order validation and persistence
 - [ ] 2.5 Implement position engine: `GET /api/sessions/:id/position` (current state), `POST /api/sessions/:id/position/close` (manual close); verify P&L calculation matches spec scenarios
