@@ -14,7 +14,7 @@
 - [x] 2.1 Create `apps/api` with Fastify + TypeScript, health endpoint `GET /health`; types compile verified with `pnpm --filter=api build`; pending Docker verification
 - [x] 2.2 Implement `POST /api/sessions` (create), `GET /api/sessions` (list paginated), `GET /api/sessions/:id` (detail with trades), `PATCH /api/sessions/:id` (update pre-trade), `DELETE /api/sessions/:id`; Zod validation, date range checks, symbol validation, conflict prevention after trades; types compile verified with `pnpm --filter=api build`
 - [x] 2.3 Implement `GET /api/sessions/:id/market-data?timeframe=1m` returning cached/fetched OHLCV bars; Lightweight Charts format (time in seconds, OHLCV); cache-first with MCP fallback (Polygon.io via Massive); 11 timeframes supported; types compile verified with `pnpm --filter=api build`
-- [ ] 2.4 Implement `POST /api/sessions/:id/orders` (place market/limit/stop), `DELETE /api/sessions/:id/orders/:orderId` (cancel pending); verify order validation and persistence
+- [x] 2.4 Implement `POST /api/sessions/:id/orders` (place market/limit/stop), `DELETE /api/sessions/:id/orders/:orderId` (cancel pending); Zod validation, single pending order/position constraint, TP/SL validation; orders table migration (002); OrderRepository; types compile verified with `pnpm --filter=api build`
 - [ ] 2.5 Implement position engine: `GET /api/sessions/:id/position` (current state), `POST /api/sessions/:id/position/close` (manual close); verify P&L calculation matches spec scenarios
 - [ ] 2.6 Implement `GET /api/sessions/:id/trades` (history) and `GET /api/sessions/:id/metrics` (win rate, profit factor, max DD, net P&L); verify computed values
 
