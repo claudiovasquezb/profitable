@@ -176,6 +176,9 @@ export function ChartArea({ session, onTimeframeChange, onCancelOrder }: ChartAr
   const [dragPrice, setDragPrice] = useState<number | null>(null);
   const [dragStartY, setDragStartY] = useState<number | null>(null);
   const [showGhostLines, setShowGhostLines] = useState(false);
+  
+  // Color theme state
+  const [colorBlindMode, setColorBlindMode] = useState(false);
 
   // Fetch market data
   const fetchData = useCallback(async () => {
@@ -431,6 +434,87 @@ export function ChartArea({ session, onTimeframeChange, onCancelOrder }: ChartAr
       pendingStopLinesRef.current.clear();
     };
   }, []);
+
+  // Color theme effect - updates chart colors when colorBlindMode changes
+  useEffect(() => {
+    if (!chartRef.current || !candleSeriesRef.current) return;
+
+    const chart = chartRef.current;
+    const candleSeries = candleSeriesRef.current;
+    const volumeSeries = volumeSeriesRef.current;
+    const entryLine = entryLineRef.current;
+    const tpLine = tpLineRef.current;
+    const slLine = slLineRef.current;
+    const ghostTpLine = ghostTpLineRef.current;
+    const ghostSlLine = ghostSlLineRef.current;
+
+    if (colorBlindMode) {
+      // Color-blind friendly colors (blue/orange instead of green/red)
+      candleSeries.applyOptions({
+        upColor: '#3b82f6',      // blue
+        downColor: '#f97316',    // orange
+        borderUpColor: '#3b82f6',
+        borderDownColor: '#f97316',
+        wickUpColor: '#3b82f6',
+        wickDownColor: '#f97316',
+      });
+
+      // Volume series
+      volumeSeries?.applyOptions({
+        color: '#9ca3af', // gray
+      });
+
+      // Position lines - blue/orange for long/short
+      entryLine?.applyOptions({ color: '#3b82f6' }); // blue for entry
+      tpLine?.applyOptions({ color: '#3b82f6' });    // blue for TP
+      slLine?.applyOptions({ color: '#f97316' });    // orange for SL
+      ghostTpLine?.applyOptions({ color: '#3b82f6' });
+      ghostSlLine?.applyOptions({ color: '#f97316' });
+    } else {
+      // Standard colors (green/red)
+      candleSeries.applyOptions({
+        upColor: '#22c55e',
+        downColor: '#ef4444',
+        borderUpColor: '#22c55e',
+        borderDownColor: '#ef4444',
+        wickUpColor: '#22c55e',
+        wickDownColor: '#ef4444',
+      });
+
+      // Volume series
+      volumeSeries?.applyOptions({
+        color: '#6b7280',
+      });
+
+      // Position lines - green/red
+      // entryLine color is dynamic based on position side, handled in position update effect
+      tpLine?.applyOptions({ color: '#22c55e' });    // green for TP
+      slLine?.applyOptions({ color: '#ef4444' });    // red for SL
+      ghostTpLine?.applyOptions({ color: '#22c55e' });
+      ghostSlLine?.applyOptions({ color: '#ef4444' });
+    }
+
+    // Update pending order lines (limit/stop)
+    pendingLimitLinesRef.current.forEach((line) => {
+      line.applyOptions({ color: colorBlindMode ? '#3b82f6' : '#3b82f6' }); // blue stays blue
+    });
+    pendingStopLinesRef.current.forEach((line) => {
+      line.applyOptions({ color: colorBlindMode ? '#f97316' : '#f97316' }); // orange stays orange
+    });
+
+    // Update volume series data colors
+    if (bars.length > 0) {
+      volumeSeries?.setData(
+        bars.map(b => ({ 
+          time: b.time, 
+          value: b.volume, 
+          color: colorBlindMode 
+            ? (b.close >= b.open ? '#3b82f6' : '#f97316') 
+            : (b.close >= b.open ? '#22c55e' : '#ef4444')
+        }))
+      );
+    }
+  }, [colorBlindMode, bars]);
 
   // Drag-and-drop mouse event handlers for TP/SL lines
   useEffect(() => {
@@ -901,6 +985,15 @@ export function ChartArea({ session, onTimeframeChange, onCancelOrder }: ChartAr
               Position Open
             </span>
           )}
+          {/* Color theme toggle */}
+          <button
+            onClick={() => setColorBlindMode(!colorBlindMode)}
+            className="px-2 py-1 bg-gray-800 border border-gray-600 rounded-lg text-gray-300 hover:bg-gray-700 hover:text-white transition-colors"
+            title={colorBlindMode ? 'Standard colors' : 'Color-blind friendly'}
+            aria-label={colorBlindMode ? 'Switch to standard colors' : 'Switch to color-blind friendly colors'}
+          >
+            {colorBlindMode ? '👁️ Standard' : '🎨 Color-blind'}
+          </button>
         </div>
       </div>
 

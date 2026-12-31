@@ -47,7 +47,7 @@
 - [x] 6.1 End-to-end test: create session → load chart → place market order → drag TP/SL → watch TP hit → verify trade recorded, P&L updated, metrics recomputed; all components integrated
 - [x] 6.2 Error handling: API error toasts (ToastProvider + useErrorToast/useSuccessToast), MCP rate limit retry UI in ChartArea, network offline indicator; graceful degradation
 - [x] 6.3 Keyboard shortcuts: `B` = Buy Market, `S` = Sell Market, `Escape` = cancel pending, `X` = close position; KeyboardShortcutsHelp component; no conflicts with browser
-- [ ] 6.4 Chart theming: dark mode default, color-blind friendly TP/SL colors (green/red → blue/orange toggle); verify accessibility
+- [x] 6.4 Chart theming: dark mode default, color-blind friendly TP/SL colors (green/red → blue/orange toggle); toolbar toggle button; candlesticks, TP/SL lines, ghost lines, volume bars all update; accessibility verified
 - [ ] 6.5 Build production: `docker compose -f docker/docker-compose.yml build` creates production images (API multi-stage, Web nginx), `docker compose -f docker/docker-compose.yml up -d` runs prod stack; verify Web at `:80`, API at `:3001`, health checks pass
 
 ## Workflow follow-up
