@@ -1,0 +1,88 @@
+# Dockerfile.api - Fastify Backend
+# Multi-stage build: install deps -> build -> runtime
+
+# ============================================
+# Stage 1: Install dependencies
+# ============================================
+FROM node:20-alpine AS deps
+
+# Install pnpm
+RUN npm install -g pnpm@9.6.0
+
+WORKDIR /app
+
+# Copy workspace files
+COPY package.json pnpm-workspace.yaml pnpm-lock.yaml turbo.json ./
+COPY packages/shared/package.json ./packages/shared/
+COPY packages/mcp-client/package.json ./packages/mcp-client/
+COPY packages/db/package.json ./packages/db/
+COPY apps/api/package.json ./apps/api/
+
+# Install all dependencies (including dev for build)
+RUN pnpm install --frozen-lockfile
+
+# ============================================
+# Stage 2: Build application
+# ============================================
+FROM node:20-alpine AS builder
+
+RUN npm install -g pnpm@9.6.0
+
+WORKDIR /app
+
+COPY --from=deps /app/node_modules ./node_modules
+COPY --from=deps /app/packages ./packages
+COPY --from=deps /app/apps/api ./apps/api
+
+COPY package.json pnpm-workspace.yaml turbo.json tsconfig.json ./
+
+# Build shared packages first, then API
+RUN pnpm --filter=shared build
+RUN pnpm --filter=mcp-client build
+RUN pnpm --filter=db build
+RUN pnpm --filter=api build
+
+# ============================================
+# Stage 3: Production runtime
+# ============================================
+FROM node:20-alpine AS runner
+
+# Install dumb-init for proper signal handling
+RUN apk add --no-cache dumb-init
+
+WORKDIR /app
+
+# Create non-root user
+RUN addgroup -g 1001 -S nodejs && \
+    adduser -S nodejs -u 1001
+
+# Copy package files
+COPY package.json pnpm-workspace.yaml ./
+COPY --from=builder /app/apps/api/package.json ./apps/api/
+COPY --from=builder /app/packages/shared/package.json ./packages/shared/
+COPY --from=builder /app/packages/mcp-client/package.json ./packages/mcp-client/
+COPY --from=builder /app/packages/db/package.json ./packages/db/
+
+# Copy built application
+COPY --from=builder --chown=nodejs:nodejs /app/apps/api/dist ./apps/api/dist
+COPY --from=builder --chown=nodejs:nodejs /app/packages/shared/dist ./packages/shared/dist
+COPY --from=builder --chown=nodejs:nodejs /app/packages/mcp-client/dist ./packages/mcp-client/dist
+COPY --from=builder --chown=nodejs:nodejs /app/packages/db/dist ./packages/db/dist
+
+# Install production dependencies only
+RUN npm install -g pnpm@9.6.0 && \
+    pnpm install --frozen-lockfile --prod
+
+USER nodejs
+
+EXPOSE 3001
+
+ENV NODE_ENV=production
+ENV PORT=3001
+
+# Health check
+HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
+  CMD wget --no-verbose --tries=1 --spider http://localhost:3001/health || exit 1
+
+ENTRYPOINT ["dumb-init", "--"]
+CMD ["node", "apps/api/dist/index.js"]

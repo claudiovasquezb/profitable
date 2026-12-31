@@ -1,0 +1,83 @@
+# docker-compose.dev.yml - Development configuration (extends production)
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: profitable-postgres-dev
+    environment:
+      POSTGRES_DB: profitable
+      POSTGRES_USER: profitable
+      POSTGRES_PASSWORD: profitable
+    volumes:
+      - postgres_data_dev:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U profitable -d profitable"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - profitable-network-dev
+
+  api:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.api
+      target: deps  # Use deps stage for hot reload
+    container_name: profitable-api-dev
+    environment:
+      NODE_ENV: development
+      PORT: 3001
+      DATABASE_URL: postgresql://profitable:profitable@postgres:5432/profitable
+      MASSIVE_MCP_URL: https://mcp.massive.com/
+    ports:
+      - "3001:3001"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    volumes:
+      - ../apps/api:/app/apps/api
+      - ../packages/shared:/app/packages/shared
+      - ../packages/mcp-client:/app/packages/mcp-client
+      - ../packages/db:/app/packages/db
+      - ../package.json:/app/package.json
+      - ../pnpm-workspace.yaml:/app/pnpm-workspace.yaml
+      - ../pnpm-lock.yaml:/app/pnpm-lock.yaml
+      - ../turbo.json:/app/turbo.json
+      - ../tsconfig.json:/app/tsconfig.json
+      - mcp_tokens_dev:/app/.mcp-tokens
+    command: pnpm --filter=api dev
+    networks:
+      - profitable-network-dev
+
+  web:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.web
+      target: deps  # Use deps stage for hot reload
+    container_name: profitable-web-dev
+    environment:
+      NODE_ENV: development
+    ports:
+      - "5173:5173"
+    depends_on:
+      - api
+    volumes:
+      - ../apps/web:/app/apps/web
+      - ../packages/shared:/app/packages/shared
+      - ../package.json:/app/package.json
+      - ../pnpm-workspace.yaml:/app/pnpm-workspace.yaml
+      - ../pnpm-lock.yaml:/app/pnpm-lock.yaml
+      - ../turbo.json:/app/turbo.json
+      - ../tsconfig.json:/app/tsconfig.json
+    command: pnpm --filter=web dev
+    networks:
+      - profitable-network-dev
+
+volumes:
+  postgres_data_dev:
+  mcp_tokens_dev:
+
+networks:
+  profitable-network-dev:
+    driver: bridge

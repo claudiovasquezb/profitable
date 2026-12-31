@@ -12,13 +12,7 @@
     "jsx": "react-jsx",
     "esModuleInterop": true,
     "allowSyntheticDefaultImports": true,
-    "forceConsistentCasingInFileNames": true,
-    "baseUrl": ".",
-    "paths": {
-      "@profitable/shared/*": ["packages/shared/src/*"],
-      "@profitable/mcp-client/*": ["packages/mcp-client/src/*"],
-      "@profitable/db/*": ["packages/db/src/*"]
-    }
+    "forceConsistentCasingInFileNames": true
   },
-  "exclude": ["node_modules", "dist", "build", ".turbo", "docker"]
+  "exclude": ["node_modules", "dist", "build", ".turbo", "docker", "packages/**/dist", "apps/**/dist"]
 }

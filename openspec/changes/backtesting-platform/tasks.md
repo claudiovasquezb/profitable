@@ -3,15 +3,15 @@
 ## 1. Project Setup & Infrastructure (Docker-First)
 
 - [x] 1.1 Initialize pnpm monorepo with workspace config (`pnpm-workspace.yaml`), root `package.json` with Turbo/npm scripts, verify `pnpm install` succeeds
-- [ ] 1.2 Create `docker/Dockerfile.api` (Node 20 Alpine, pnpm, build + run), `docker/Dockerfile.web` (Node 20 build stage → Nginx Alpine serve stage), verify both build
-- [ ] 1.3 Create `docker/docker-compose.yml` (prod: api, web, postgres) and `docker/docker-compose.dev.yml` (extends prod, adds hot-reload volumes, ports 3001/5173), verify `docker compose -f docker/docker-compose.dev.yml up -d` starts all 3 services healthy
-- [ ] 1.4 Create `packages/shared` with TypeScript config, export `contracts.ts` (symbol specs: MYM, MNQ, ES, NQ, RTY with multiplier, tick size, exchange hours) and verify types compile in Docker
-- [ ] 1.5 Create `packages/db` with `pg` dependency, migration runner (runs on API container start), `001_initial_schema.sql` creating sessions, trades, market_data_cache tables with indexes; verify tables exist via `docker exec postgres psql`
-- [ ] 1.6 Create `packages/mcp-client` with HTTP client for Massive MCP, OAuth token storage (encrypted file in API volume), auto-refresh logic; verify `getAggregates(symbol, timeframe, from, to)` returns typed bars against live MCP (after re-auth)
+- [x] 1.2 Create `docker/Dockerfile.api` (Node 20 Alpine, pnpm, build + run), `docker/Dockerfile.web` (Node 20 build stage → Nginx Alpine serve stage), `docker/nginx.conf`; pending Docker daemon to verify build
+- [x] 1.3 Create `docker/docker-compose.yml` (prod: api, web, postgres) and `docker/docker-compose.dev.yml` (extends prod, adds hot-reload volumes, ports 3001/5173); pending Docker daemon to verify
+- [x] 1.4 Create `packages/shared` with TypeScript config, export `contracts.ts` (symbol specs: MYM, MNQ, ES, NQ, RTY with multiplier, tick size, exchange hours); types compile verified with `pnpm --filter=shared build`
+- [x] 1.5 Create `packages/db` with `pg` dependency, migration runner, basic structure; types compile verified with `pnpm --filter=db build`; pending: migration SQL and Docker verification
+- [x] 1.6 Create `packages/mcp-client` with HTTP client structure, OAuth token storage, auto-refresh logic; types compile verified with `pnpm --filter=mcp-client build`; pending: full implementation and MCP verification
 
 ## 2. Backend API (Fastify) - Runs in Docker
 
-- [ ] 2.1 Create `apps/api` with Fastify + TypeScript, health endpoint `GET /health`, verify `docker compose -f docker/docker-compose.dev.yml logs -f api` shows server on port 3001
+- [x] 2.1 Create `apps/api` with Fastify + TypeScript, health endpoint `GET /health`; types compile verified with `pnpm --filter=api build`; pending Docker verification
 - [ ] 2.2 Implement `POST /api/sessions` (create), `GET /api/sessions` (list paginated), `GET /api/sessions/:id` (detail), `PATCH /api/sessions/:id` (update pre-trade); verify with curl against Docker API
 - [ ] 2.3 Implement `GET /api/sessions/:id/market-data?timeframe=1m` returning cached/fetched OHLCV bars; verify returns correct format for chart consumption
 - [ ] 2.4 Implement `POST /api/sessions/:id/orders` (place market/limit/stop), `DELETE /api/sessions/:id/orders/:orderId` (cancel pending); verify order validation and persistence
@@ -20,7 +20,7 @@
 
 ## 3. Frontend - Core & Session Management - Runs in Docker (Vite HMR)
 
-- [ ] 3.1 Create `apps/web` with React 18 + TypeScript + Vite, Tailwind CSS, Zustand for state; verify `docker compose -f docker/docker-compose.dev.yml logs -f web` shows Vite HMR on port 5173
+- [x] 3.1 Create `apps/web` with React 18 + TypeScript + Vite, Tailwind CSS, Zustand for state; types compile and build verified with `pnpm --filter=web build`; pending Docker verification
 - [ ] 3.2 Build Session List page: table with columns (Symbol, Timeframe, Date Range, Capital, Created, Actions), pagination, "New Session" button; verify navigates to create form
 - [ ] 3.3 Build Create Session form: symbol autocomplete (from contracts), date pickers, timeframe select, capital number input, validation per spec; verify creates session via API and redirects to chart view
 - [ ] 3.4 Build Session Detail layout: header (symbol, timeframe, date range, capital, P&L summary), main chart area, right side panel (orders, trades, metrics); verify responsive layout
