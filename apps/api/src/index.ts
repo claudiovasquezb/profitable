@@ -5,6 +5,7 @@ import { sessionRoutes } from './routes/sessions';
 import { marketDataRoutes } from './routes/marketData';
 import { orderRoutes } from './routes/orders';
 import { positionRoutes } from './routes/position';
+import { tradesRoutes } from './routes/trades';
 
 const fastify = Fastify({
   logger: {
@@ -33,6 +34,7 @@ fastify.register(async (app) => {
   app.register(marketDataRoutes, { prefix: '/api/sessions' });
   app.register(orderRoutes, { prefix: '/api/sessions' });
   app.register(positionRoutes, { prefix: '/api/sessions' });
+  app.register(tradesRoutes, { prefix: '/api/sessions' });
 });
 
 // Graceful shutdown

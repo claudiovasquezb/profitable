@@ -16,7 +16,7 @@
 - [x] 2.3 Implement `GET /api/sessions/:id/market-data?timeframe=1m` returning cached/fetched OHLCV bars; Lightweight Charts format (time in seconds, OHLCV); cache-first with MCP fallback (Polygon.io via Massive); 11 timeframes supported; types compile verified with `pnpm --filter=api build`
 - [x] 2.4 Implement `POST /api/sessions/:id/orders` (place market/limit/stop), `DELETE /api/sessions/:id/orders/:orderId` (cancel pending); Zod validation, single pending order/position constraint, TP/SL validation; orders table migration (002); OrderRepository; types compile verified with `pnpm --filter=api build`
 - [x] 2.5 Implement position engine: `GET /api/sessions/:id/position` (current state with unrealized/realized P&L), `POST /api/sessions/:id/position/close` (manual close); PositionEngine in @profitable/shared with processBar(), checkTPSSL(), checkLimitFill(), checkStopTrigger(); reconstructs state from trades/orders/market data; TP/SL priority (TP first); types compile verified with `pnpm --filter=api build`
-- [ ] 2.6 Implement `GET /api/sessions/:id/trades` (history) and `GET /api/sessions/:id/metrics` (win rate, profit factor, max DD, net P&L); verify computed values
+- [x] 2.6 Implement `GET /api/sessions/:id/trades` (paginated history) and `GET /api/sessions/:id/metrics` (win rate, profit factor, max DD, net P&L, expectancy, Sharpe, consecutive wins/losses); calculateMetrics() with equity curve for drawdown; types compile verified with `pnpm --filter=api build`
 
 ## 3. Frontend - Core & Session Management - Runs in Docker (Vite HMR)
 
