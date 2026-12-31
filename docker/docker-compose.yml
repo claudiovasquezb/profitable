@@ -1,0 +1,63 @@
+# docker-compose.yml - Production configuration
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: profitable-postgres
+    environment:
+      POSTGRES_DB: profitable
+      POSTGRES_USER: profitable
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-profitable}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U profitable -d profitable"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+    networks:
+      - profitable-network
+
+  api:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.api
+    container_name: profitable-api
+    environment:
+      NODE_ENV: production
+      PORT: 3001
+      DATABASE_URL: postgresql://profitable:${POSTGRES_PASSWORD:-profitable}@postgres:5432/profitable
+      MASSIVE_MCP_URL: https://mcp.massive.com/
+    ports:
+      - "3001:3001"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - profitable-network
+    volumes:
+      - mcp_tokens:/app/.mcp-tokens
+
+  web:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.web
+    container_name: profitable-web
+    ports:
+      - "80:80"
+    depends_on:
+      - api
+    restart: unless-stopped
+    networks:
+      - profitable-network
+
+volumes:
+  postgres_data:
+  mcp_tokens:
+
+networks:
+  profitable-network:
+    driver: bridge
