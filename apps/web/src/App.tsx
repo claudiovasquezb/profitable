@@ -2,6 +2,7 @@
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import { SessionListPage } from './components/SessionList';
 import { CreateSessionPage } from './components/CreateSession';
+import { SessionDetailPage } from './components/SessionDetail';
 
 function App() {
   return (
@@ -21,8 +22,8 @@ function App() {
               <Route path="/" element={<SessionListPage />} />
               <Route path="/sessions" element={<SessionListPage />} />
               <Route path="/sessions/new" element={<CreateSessionPage />} />
-              <Route path="/sessions/:id" element={<SessionListPage />} /> {/* Will be replaced with SessionDetailPage */}
-              <Route path="/sessions/:id/edit" element={<CreateSessionPage />} /> {/* Will be replaced with EditSessionPage */}
+              <Route path="/sessions/:id" element={<SessionDetailPage />} />
+              <Route path="/sessions/:id/edit" element={<CreateSessionPage />} />
             </Routes>
           </div>
         </main>

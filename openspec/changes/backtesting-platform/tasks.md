@@ -23,7 +23,7 @@
 - [x] 3.1 Create `apps/web` with React 18 + TypeScript + Vite, Tailwind CSS, Zustand for state; types compile and build verified with `pnpm --filter=web build`; pending Docker verification
 - [x] 3.2 Build Session List page: table with columns (Symbol, Timeframe, Date Range, Capital, Created, Actions), pagination, "New Session" button; navigates to create form; uses useSessionStore for state; types compile and build verified
 - [x] 3.3 Build Create Session form: symbol select (from contracts), date pickers, timeframe select, capital number input, validation per spec (Zod-like); creates/updates session via API, redirects to sessions list; uses shared contracts for symbol specs; types compile and build verified
-- [ ] 3.4 Build Session Detail layout: header (symbol, timeframe, date range, capital, P&L summary), main chart area, right side panel (orders, trades, metrics); verify responsive layout
+- [x] 3.4 Build Session Detail layout: header (symbol, timeframe, date range, capital, P&L summary), main chart area (Lightweight Charts with candlesticks), right side panel with tabs (orders, trades, metrics, account); responsive lg:grid-cols-[1fr_380px]; types compile and build verified
 
 ## 4. Frontend - Chart & Trading (Lightweight Charts)
 
