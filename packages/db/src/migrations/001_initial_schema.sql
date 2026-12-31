@@ -92,15 +92,10 @@ CREATE INDEX idx_market_data_cache_range
 CREATE INDEX idx_market_data_cache_created_at ON market_data_cache (created_at);
 
 -- ============================================
--- Migration tracking table
+-- Migration tracking table (created by ensureMigrationsTable)
 -- ============================================
-CREATE TABLE schema_migrations (
-    version INTEGER PRIMARY KEY,
-    name VARCHAR(255) NOT NULL,
-    applied_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    checksum VARCHAR(64)
-);
-
--- Insert initial migration record
+-- Table is created by ensureMigrationsTable() with IF NOT EXISTS
+-- Insert the initial migration record (ignore if already exists)
 INSERT INTO schema_migrations (version, name, checksum)
-VALUES (1, '001_initial_schema', 'sha256:pending');
+VALUES (1, '001_initial_schema', 'sha256:7190772485ce1d67')
+ON CONFLICT (version) DO NOTHING;

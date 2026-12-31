@@ -31,16 +31,23 @@ RUN npm install -g pnpm@9.6.0
 WORKDIR /app
 
 COPY --from=deps /app/node_modules ./node_modules
-COPY --from=deps /app/packages ./packages
-COPY --from=deps /app/apps/api ./apps/api
 
-COPY package.json pnpm-workspace.yaml turbo.json tsconfig.json ./
+# Copy source files and configs for building
+COPY packages/shared ./packages/shared
+COPY packages/mcp-client ./packages/mcp-client
+COPY packages/db ./packages/db
+COPY apps/api ./apps/api
 
-# Build shared packages first, then API
-RUN pnpm --filter=shared build
-RUN pnpm --filter=mcp-client build
-RUN pnpm --filter=db build
-RUN pnpm --filter=api build
+COPY package.json pnpm-workspace.yaml pnpm-lock.yaml turbo.json ./
+
+# Install dev dependencies needed for build (e.g., @types/node)
+RUN pnpm install --frozen-lockfile --prod=false
+
+# Build shared packages first, then API - use explicit tsconfig paths
+RUN pnpm exec tsc -p packages/shared/tsconfig.json
+RUN pnpm exec tsc -p packages/mcp-client/tsconfig.json
+RUN pnpm exec tsc -p packages/db/tsconfig.json
+RUN pnpm exec tsc -p apps/api/tsconfig.json
 
 # ============================================
 # Stage 3: Production runtime
@@ -57,7 +64,7 @@ RUN addgroup -g 1001 -S nodejs && \
     adduser -S nodejs -u 1001
 
 # Copy package files
-COPY package.json pnpm-workspace.yaml ./
+COPY package.json pnpm-workspace.yaml pnpm-lock.yaml ./
 COPY --from=builder /app/apps/api/package.json ./apps/api/
 COPY --from=builder /app/packages/shared/package.json ./packages/shared/
 COPY --from=builder /app/packages/mcp-client/package.json ./packages/mcp-client/

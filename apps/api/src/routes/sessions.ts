@@ -14,48 +14,34 @@ import { getSupportedSymbols, getContractSpec, type SupportedSymbol } from '@pro
 const TimeframeSchema = z.enum(['1s', '5s', '15s', '30s', '1m', '5m', '15m', '30m', '1h', '4h', '1d']);
 const SymbolSchema = z.enum(['MYM', 'MNQ', 'ES', 'NQ', 'RTY']);
 
-const CreateSessionSchema = z.object({
-  body: z.object({
-    symbol: SymbolSchema,
-    timeframe: TimeframeSchema,
-    start_date: z.string().datetime({ offset: true }),
-    end_date: z.string().datetime({ offset: true }),
-    initial_capital: z.number().positive(),
-  }),
+// Body schema for creating a session
+const CreateSessionBodySchema = z.object({
+  symbol: SymbolSchema,
+  timeframe: TimeframeSchema,
+  start_date: z.string().datetime({ offset: true }),
+  end_date: z.string().datetime({ offset: true }),
+  initial_capital: z.number().positive(),
 });
 
-const UpdateSessionSchema = z.object({
-  params: z.object({
-    id: z.string().uuid(),
-  }),
-  body: z.object({
-    symbol: SymbolSchema.optional(),
-    timeframe: TimeframeSchema.optional(),
-    start_date: z.string().datetime({ offset: true }).optional(),
-    end_date: z.string().datetime({ offset: true }).optional(),
-    initial_capital: z.number().positive().optional(),
-  }).refine(data => Object.keys(data).length > 0, {
-    message: 'At least one field must be provided',
-  }),
+// Body schema for updating a session (all optional, at least one required)
+const UpdateSessionBodySchema = z.object({
+  symbol: SymbolSchema.optional(),
+  timeframe: TimeframeSchema.optional(),
+  start_date: z.string().datetime({ offset: true }).optional(),
+  end_date: z.string().datetime({ offset: true }).optional(),
+  initial_capital: z.number().positive().optional(),
+}).refine(data => Object.keys(data).length > 0, {
+  message: 'At least one field must be provided',
 });
 
-const GetSessionSchema = z.object({
-  params: z.object({
-    id: z.string().uuid(),
-  }),
+// Params schemas
+const SessionIdParamsSchema = z.object({
+  id: z.string().uuid(),
 });
 
-const ListSessionsSchema = z.object({
-  query: z.object({
-    page: z.coerce.number().int().positive().default(1),
-    pageSize: z.coerce.number().int().positive().max(100).default(20),
-  }),
-});
-
-const SessionIdSchema = z.object({
-  params: z.object({
-    id: z.string().uuid(),
-  }),
+const ListSessionsQuerySchema = z.object({
+  page: z.coerce.number().int().positive().default(1),
+  pageSize: z.coerce.number().int().positive().max(100).default(20),
 });
 
 // ============================================
@@ -70,10 +56,10 @@ export async function sessionRoutes(fastify: FastifyInstance) {
 
   // POST /api/sessions - Create new session
   fastify.post<{
-    Body: z.infer<typeof CreateSessionSchema>['body'];
+    Body: z.infer<typeof CreateSessionBodySchema>;
   }>('/', {
     schema: {
-      body: CreateSessionSchema.shape.body,
+      body: CreateSessionBodySchema,
       response: {
         201: {
           type: 'object',
@@ -91,7 +77,7 @@ export async function sessionRoutes(fastify: FastifyInstance) {
         400: { type: 'object', properties: { error: { type: 'string' }, message: { type: 'string' } } },
       },
     },
-  }, async (request: FastifyRequest<{ Body: z.infer<typeof CreateSessionSchema>['body'] }>, reply: FastifyReply) => {
+  }, async (request: FastifyRequest<{ Body: z.infer<typeof CreateSessionBodySchema> }>, reply: FastifyReply) => {
     const { symbol, timeframe, start_date, end_date, initial_capital } = request.body;
 
     // Validate date range
@@ -133,10 +119,10 @@ export async function sessionRoutes(fastify: FastifyInstance) {
 
   // GET /api/sessions - List sessions (paginated)
   fastify.get<{
-    Querystring: z.infer<typeof ListSessionsSchema>['query'];
+    Querystring: z.infer<typeof ListSessionsQuerySchema>;
   }>('/', {
     schema: {
-      querystring: ListSessionsSchema.shape.query,
+      querystring: ListSessionsQuerySchema,
       response: {
         200: {
           type: 'object',
@@ -164,7 +150,7 @@ export async function sessionRoutes(fastify: FastifyInstance) {
         },
       },
     },
-  }, async (request: FastifyRequest<{ Querystring: z.infer<typeof ListSessionsSchema>['query'] }>, reply: FastifyReply) => {
+  }, async (request: FastifyRequest<{ Querystring: z.infer<typeof ListSessionsQuerySchema> }>, reply: FastifyReply) => {
     const { page, pageSize } = request.query;
     const result = await sessionRepo.findAll({ page, pageSize });
     return result;
@@ -172,10 +158,10 @@ export async function sessionRoutes(fastify: FastifyInstance) {
 
   // GET /api/sessions/:id - Get session detail with trades
   fastify.get<{
-    Params: z.infer<typeof GetSessionSchema>['params'];
+    Params: z.infer<typeof SessionIdParamsSchema>;
   }>('/:id', {
     schema: {
-      params: GetSessionSchema.shape.params,
+      params: SessionIdParamsSchema,
       response: {
         200: {
           type: 'object',
@@ -225,7 +211,7 @@ export async function sessionRoutes(fastify: FastifyInstance) {
         404: { type: 'object', properties: { error: { type: 'string' }, message: { type: 'string' } } },
       },
     },
-  }, async (request: FastifyRequest<{ Params: z.infer<typeof GetSessionSchema>['params'] }>, reply: FastifyReply) => {
+  }, async (request: FastifyRequest<{ Params: z.infer<typeof SessionIdParamsSchema> }>, reply: FastifyReply) => {
     const { id } = request.params;
 
     const session = await sessionRepo.findById(id);
@@ -255,12 +241,12 @@ export async function sessionRoutes(fastify: FastifyInstance) {
 
   // PATCH /api/sessions/:id - Update session (only if no trades placed)
   fastify.patch<{
-    Params: z.infer<typeof UpdateSessionSchema>['params'];
-    Body: z.infer<typeof UpdateSessionSchema>['body'];
+    Params: z.infer<typeof SessionIdParamsSchema>;
+    Body: z.infer<typeof UpdateSessionBodySchema>;
   }>('/:id', {
     schema: {
-      params: UpdateSessionSchema.shape.params,
-      body: UpdateSessionSchema.shape.body,
+      params: SessionIdParamsSchema,
+      body: UpdateSessionBodySchema,
       response: {
         200: {
           type: 'object',
@@ -280,11 +266,11 @@ export async function sessionRoutes(fastify: FastifyInstance) {
       },
     },
   }, async (request: FastifyRequest<{
-    Params: z.infer<typeof UpdateSessionSchema>['params'];
-    Body: z.infer<typeof UpdateSessionSchema>['body'];
+    Params: z.infer<typeof SessionIdParamsSchema>;
+    Body: z.infer<typeof UpdateSessionBodySchema>;
   }>, reply: FastifyReply) => {
     const { id } = request.params;
-    const updates = request.body;
+    const updates = request.body as z.infer<typeof UpdateSessionBodySchema>;
 
     // Check if session exists
     const existing = await sessionRepo.findById(id);
@@ -371,16 +357,16 @@ export async function sessionRoutes(fastify: FastifyInstance) {
 
   // DELETE /api/sessions/:id - Delete session
   fastify.delete<{
-    Params: z.infer<typeof SessionIdSchema>['params'];
+    Params: z.infer<typeof SessionIdParamsSchema>;
   }>('/:id', {
     schema: {
-      params: SessionIdSchema.shape.params,
+      params: SessionIdParamsSchema,
       response: {
         204: { type: 'null' },
         404: { type: 'object', properties: { error: { type: 'string' }, message: { type: 'string' } } },
       },
     },
-  }, async (request: FastifyRequest<{ Params: z.infer<typeof SessionIdSchema>['params'] }>, reply: FastifyReply) => {
+  }, async (request: FastifyRequest<{ Params: z.infer<typeof SessionIdParamsSchema> }>, reply: FastifyReply) => {
     const { id } = request.params;
 
     const deleted = await sessionRepo.delete(id);

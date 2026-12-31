@@ -179,3 +179,39 @@ Al subir MENOR, PARCHE vuelve a 0. Al subir MAYOR, MENOR y PARCHE vuelven a 0.
 - No pases a `1.0.0` ni crees tags de Git sin mi autorización.
 - Al terminar, indícame la versión anterior y la nueva.
 
+
+## Pruebas y gestión de bugs (obligatorio)
+
+Ninguna tarea se considera completada sin haberla probado. Que compile no basta.
+
+### Auditoría (cuando te pida "audita la app")
+En esta fase detectas y registras. **No corrijas código de la aplicación.**
+1. Levanta el stack de desarrollo y revisa los logs de `api`, `web` y la base de datos.
+2. Ejecuta tipos, lint, build y todos los tests existentes.
+3. Si faltan tests, créalos a partir de las especificaciones de `openspec/`: Vitest para lógica y API, y Playwright para los flujos en el navegador.
+4. Prioriza: motor de posiciones y cálculo de PnL, órdenes y TP/SL, datos de mercado, sesiones y luego la interfaz. Revisa también la consola del navegador y las peticiones fallidas.
+5. Si algo no se puede probar (por ejemplo, falta la autenticación MCP), repórtalo como "no verificado". Nunca lo des por aprobado.
+
+### Registro de bugs
+Agrega cada bug a la sección `## Bugs` de `openspec/changes/backtesting-platform/tasks.md`:
+
+```
+- [ ] BUG-001 [crítica|alta|media|baja] Título corto
+  - Pasos para reproducir:
+  - Resultado esperado:
+  - Resultado actual:
+  - Evidencia: test, log o mensaje de error
+```
+
+- Registra una tarea por causa, no por cada mensaje de error. No dupliques bugs ya registrados.
+- Registra solo fallos que hayas reproducido. Las sospechas van en el informe, aparte.
+- Si una tarea marcada como completada falla, desmárcala y referencia el bug.
+- Actualiza el porcentaje de avance, haz commit y muéstrame un resumen ordenado por severidad.
+
+### Corrección (cuando te pida corregir)
+1. Toma un bug a la vez, del más grave al menos grave.
+2. Escribe primero un test que falle por ese bug.
+3. Corrige la causa y ejecuta toda la suite.
+4. Marca el bug solo si los tests pasan y haz un commit `fix:` que incluya su ID.
+
+Nunca borres, omitas ni debilites un test para que pase. Si crees que el test está mal, explícame por qué.
