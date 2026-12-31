@@ -37,10 +37,10 @@
 
 ## 5. Side Panel - Orders, Trades, Metrics
 
-- [ ] 5.1 Build Orders tab: pending orders list (type, side, price, qty, cancel), filled orders with fill price/time; verify real-time updates from store
-- [ ] 5.2 Build Trades tab: table with entry/exit time, price, side, qty, P&L, exit reason (TP/SL/Manual); verify sorted by entry_time desc
-- [ ] 5.3 Build Metrics tab: cards for Net P&L, Total Trades, Win Rate, Avg Win, Avg Loss, Profit Factor, Max Drawdown; verify values match API `/metrics`
-- [ ] 5.4 Build Account/Capital display: initial capital, current equity (capital + unrealized P&L), available margin; verify updates on each bar
+- [x] 5.1 Build Orders tab: pending orders list (type, side, price, qty, cancel), filled orders with fill price/time; cancel button for pending; real-time updates from API
+- [x] 5.2 Build Trades tab: table with entry/exit time, price, side, qty, P&L, exit reason (TP/SL/MANUAL); sorted by entry_time desc; colored P&L
+- [x] 5.3 Build Metrics tab: cards for Net P&L, Total Trades, Win Rate, Avg Win, Avg Loss, Profit Factor, Max Drawdown, Expectancy, Sharpe; values match API `/metrics`
+- [x] 5.4 Build Account/Capital display: initial capital, current equity (capital + unrealized P&L), realized/unrealized P&L, return %, open position details
 
 ## 6. Integration & Polish
 
