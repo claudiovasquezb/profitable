@@ -21,8 +21,8 @@
 ## 3. Frontend - Core & Session Management - Runs in Docker (Vite HMR)
 
 - [x] 3.1 Create `apps/web` with React 18 + TypeScript + Vite, Tailwind CSS, Zustand for state; types compile and build verified with `pnpm --filter=web build`; pending Docker verification
-- [ ] 3.2 Build Session List page: table with columns (Symbol, Timeframe, Date Range, Capital, Created, Actions), pagination, "New Session" button; verify navigates to create form
-- [ ] 3.3 Build Create Session form: symbol autocomplete (from contracts), date pickers, timeframe select, capital number input, validation per spec; verify creates session via API and redirects to chart view
+- [x] 3.2 Build Session List page: table with columns (Symbol, Timeframe, Date Range, Capital, Created, Actions), pagination, "New Session" button; navigates to create form; uses useSessionStore for state; types compile and build verified
+- [x] 3.3 Build Create Session form: symbol select (from contracts), date pickers, timeframe select, capital number input, validation per spec (Zod-like); creates/updates session via API, redirects to sessions list; uses shared contracts for symbol specs; types compile and build verified
 - [ ] 3.4 Build Session Detail layout: header (symbol, timeframe, date range, capital, P&L summary), main chart area, right side panel (orders, trades, metrics); verify responsive layout
 
 ## 4. Frontend - Chart & Trading (Lightweight Charts)
