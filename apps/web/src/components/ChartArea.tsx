@@ -158,12 +158,24 @@ export function ChartArea({ session, onTimeframeChange, onCancelOrder }: ChartAr
   const entryLineRef = useRef<ISeriesApi<'Line'> | null>(null);
   const tpLineRef = useRef<ISeriesApi<'Line'> | null>(null);
   const slLineRef = useRef<ISeriesApi<'Line'> | null>(null);
+  
+  // Ghost lines for drag-and-drop
+  const ghostTpLineRef = useRef<ISeriesApi<'Line'> | null>(null);
+  const ghostSlLineRef = useRef<ISeriesApi<'Line'> | null>(null);
 
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [bars, setBars] = useState<ChartBar[]>([]);
   const [currentTimeframe, setCurrentTimeframe] = useState<Timeframe>(session.timeframe as Timeframe);
   const [hoveredOrderId, setHoveredOrderId] = useState<string | null>(null);
+  
+  // Drag-and-drop state
+  const [isDragging, setIsDragging] = useState(false);
+  const [dragLineType, setDragLineType] = useState<'tp' | 'sl' | null>(null);
+  const [dragOrderId, setDragOrderId] = useState<string | null>(null);
+  const [dragPrice, setDragPrice] = useState<number | null>(null);
+  const [dragStartY, setDragStartY] = useState<number | null>(null);
+  const [showGhostLines, setShowGhostLines] = useState(false);
 
   // Fetch market data
   const fetchData = useCallback(async () => {
@@ -337,6 +349,32 @@ export function ChartArea({ session, onTimeframeChange, onCancelOrder }: ChartAr
     });
     slLineRef.current = slLine;
 
+    // Ghost TP line (for drag preview - semi-transparent green)
+    const ghostTpLine = chart.addLineSeries({
+      color: '#22c55e',
+      lineStyle: LineStyle.Solid,
+      lineWidth: 1,
+      priceScaleId: 'right',
+      priceFormat: { type: 'price', precision: 2, minMove: 0.01 },
+      crosshairMarkerVisible: false,
+      lastValueVisible: false,
+    });
+    ghostTpLineRef.current = ghostTpLine;
+    ghostTpLine.applyOptions({ visible: false });
+
+    // Ghost SL line (for drag preview - semi-transparent red)
+    const ghostSlLine = chart.addLineSeries({
+      color: '#ef4444',
+      lineStyle: LineStyle.Solid,
+      lineWidth: 1,
+      priceScaleId: 'right',
+      priceFormat: { type: 'price', precision: 2, minMove: 0.01 },
+      crosshairMarkerVisible: false,
+      lastValueVisible: false,
+    });
+    ghostSlLineRef.current = ghostSlLine;
+    ghostSlLine.applyOptions({ visible: false });
+
     chartRef.current = chart;
     candleSeriesRef.current = candleSeries;
     volumeSeriesRef.current = volumeSeries;
@@ -376,12 +414,283 @@ export function ChartArea({ session, onTimeframeChange, onCancelOrder }: ChartAr
       entryLineRef.current = null;
       tpLineRef.current = null;
       slLineRef.current = null;
+      ghostTpLineRef.current = null;
+      ghostSlLineRef.current = null;
       pendingLimitLinesRef.current.clear();
       pendingStopLinesRef.current.clear();
     };
   }, []);
 
-  // Update chart data when bars change
+  // Drag-and-drop mouse event handlers for TP/SL lines
+  useEffect(() => {
+    if (!containerRef.current || !chartRef.current) return;
+
+    const container = containerRef.current;
+    const chart = chartRef.current;
+
+    let isMouseDown = false;
+    let dragStartPrice: number | null = null;
+    let dragStartClientY: number | null = null;
+
+    // Helper to convert client Y to price using visible bars
+    const clientYToPrice = (clientY: number): number | null => {
+      if (!containerRef.current || bars.length === 0) return null;
+      
+      const container = containerRef.current;
+      const rect = container.getBoundingClientRect();
+      
+      // Calculate relative position within the chart container
+      const yRelative = clientY - rect.top;
+      const height = rect.height;
+      
+      if (yRelative < 0 || yRelative > height) return null;
+      
+      // Convert to logical coordinate (0 to 1, where 0 is top)
+      const logicalY = yRelative / height;
+      
+      // Calculate price range from visible bars (high/low)
+      let minPrice = Infinity;
+      let maxPrice = -Infinity;
+      
+      for (const bar of bars) {
+        if (bar.high > maxPrice) maxPrice = bar.high;
+        if (bar.low < minPrice) minPrice = bar.low;
+      }
+      
+      if (minPrice === Infinity || maxPrice === -Infinity) return null;
+      
+      // Add some padding (10%)
+      const padding = (maxPrice - minPrice) * 0.1;
+      minPrice -= padding;
+      maxPrice += padding;
+      
+      // Invert because chart Y=0 is at top but price increases upward
+      const priceRange = maxPrice - minPrice;
+      const price = maxPrice - (yRelative / rect.height) * priceRange;
+      
+      return price;
+    };
+
+    // Helper to find if mouse is near TP/SL line
+    const findLineAtY = (clientY: number): { type: 'tp' | 'sl'; price: number; orderId: string } | null => {
+      if (!session.current_position || !bars.length || !chartRef.current) return null;
+
+      const price = clientYToPrice(clientY);
+      if (!price) return null;
+
+      const pos = session.current_position;
+      const isLong = pos.side === 'long';
+      const allOrders = session.orders || [];
+      const positionOrder = allOrders.find(o => o.trade_id === pos.id);
+      const tpPrice = positionOrder?.take_profit ?? null;
+      const slPrice = positionOrder?.stop_loss ?? null;
+      const orderId = positionOrder?.id ?? null;
+
+      if (!orderId) return null;
+
+      const threshold = 0.002; // 0.2% threshold for hit detection
+
+      // Check TP line
+      if (tpPrice && Math.abs(price - tpPrice) / tpPrice < threshold) {
+        return { type: 'tp', price: tpPrice, orderId };
+      }
+
+      // Check SL line
+      if (slPrice && Math.abs(price - slPrice) / slPrice < threshold) {
+        return { type: 'sl', price: slPrice, orderId };
+      }
+
+      return null;
+    };
+
+    // Helper to calculate P&L preview
+    const calculatePnLPreview = (newTpPrice: number | null, newSlPrice: number | null): number => {
+      if (!session.current_position) return 0;
+      
+      const pos = session.current_position;
+      const entryPrice = pos.entry_price;
+      const quantity = pos.quantity;
+      const isLong = pos.side === 'long';
+      const contractSpec = isLong ? 'MYM' : 'MYM'; // Would come from contracts, simplified
+      const multiplier = 0.5; // Simplified - would come from contract specs
+
+      let previewPnL = 0;
+
+      // For TP preview: if TP would be hit
+      if (newTpPrice) {
+        const tpPnL = isLong 
+          ? (newTpPrice - entryPrice) * quantity * multiplier
+          : (entryPrice - newTpPrice) * quantity * multiplier;
+        previewPnL = Math.max(previewPnL, tpPnL);
+      }
+
+      // For SL preview: if SL would be hit (loss)
+      if (newSlPrice) {
+        const slPnL = isLong 
+          ? (newSlPrice - entryPrice) * quantity * multiplier
+          : (entryPrice - newSlPrice) * quantity * multiplier;
+        previewPnL = Math.min(previewPnL, slPnL);
+      }
+
+      return previewPnL;
+    };
+
+    const handleMouseDown = (e: MouseEvent) => {
+      const lineInfo = findLineAtY(e.clientY);
+      if (!lineInfo) return;
+
+      isMouseDown = true;
+      const price = lineInfo.price;
+      dragStartPrice = price;
+      dragStartClientY = e.clientY;
+
+      setIsDragging(true);
+      setDragLineType(lineInfo.type);
+      setDragOrderId(lineInfo.orderId);
+      setDragPrice(price);
+      setDragStartY(e.clientY);
+      setShowGhostLines(true);
+
+      // Show ghost line at current position
+      if (lineInfo.type === 'tp' && ghostTpLineRef.current) {
+        ghostTpLineRef.current.applyOptions({ visible: true });
+        if (bars.length > 0) {
+          ghostTpLineRef.current.setData([
+            { time: bars[0].time, value: price },
+            { time: bars[bars.length - 1].time, value: price },
+          ]);
+        }
+      } else if (lineInfo.type === 'sl' && ghostSlLineRef.current) {
+        ghostSlLineRef.current.applyOptions({ visible: true });
+        if (bars.length > 0) {
+          ghostSlLineRef.current.setData([
+            { time: bars[0].time, value: price },
+            { time: bars[bars.length - 1].time, value: price },
+          ]);
+        }
+      }
+
+      // Hide real TP/SL lines while dragging
+      if (lineInfo.type === 'tp' && tpLineRef.current) {
+        tpLineRef.current.applyOptions({ visible: false });
+      } else if (lineInfo.type === 'sl' && slLineRef.current) {
+        slLineRef.current.applyOptions({ visible: false });
+      }
+
+      e.preventDefault();
+      e.stopPropagation();
+    };
+
+    const handleMouseMove = (e: MouseEvent) => {
+      if (!isMouseDown || dragStartPrice === null || dragStartClientY === null) return;
+
+      const price = clientYToPrice(e.clientY);
+      if (!price) return;
+
+      const deltaY = dragStartClientY - e.clientY;
+      const newPrice = dragStartPrice + (deltaY * 0.1); // Scale factor for drag sensitivity
+
+      setDragPrice(newPrice);
+
+      // Update ghost line
+      if (dragLineType === 'tp' && ghostTpLineRef.current) {
+        ghostTpLineRef.current.applyOptions({ visible: true });
+        if (bars.length > 0) {
+          ghostTpLineRef.current.setData([
+            { time: bars[0].time, value: newPrice },
+            { time: bars[bars.length - 1].time, value: newPrice },
+          ]);
+        }
+      } else if (dragLineType === 'sl' && ghostSlLineRef.current) {
+        ghostSlLineRef.current.applyOptions({ visible: true });
+        if (bars.length > 0) {
+          ghostSlLineRef.current.setData([
+            { time: bars[0].time, value: newPrice },
+            { time: bars[bars.length - 1].time, value: newPrice },
+          ]);
+        }
+      }
+    };
+
+    const handleMouseUp = async () => {
+      if (!isMouseDown || !dragOrderId || dragPrice === null) {
+        // Cleanup
+        isMouseDown = false;
+        dragStartPrice = null;
+        dragStartClientY = null;
+        setIsDragging(false);
+        setDragLineType(null);
+        setDragOrderId(null);
+        setDragPrice(null);
+        setDragStartY(null);
+        setShowGhostLines(false);
+
+        // Hide ghost lines
+        ghostTpLineRef.current?.applyOptions({ visible: false });
+        ghostSlLineRef.current?.applyOptions({ visible: false });
+
+        // Show real lines again
+        tpLineRef.current?.applyOptions({ visible: true });
+        slLineRef.current?.applyOptions({ visible: true });
+
+        return;
+      }
+
+      const finalPrice = dragPrice;
+
+      // Call API to update order
+      try {
+        const response = await fetch(`/api/sessions/${session.id}/orders/${dragOrderId}`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(dragLineType === 'tp' ? { take_profit: finalPrice } : { stop_loss: finalPrice }),
+        });
+
+        if (!response.ok) {
+          throw new Error('Failed to update order');
+        }
+
+        // Refresh session data
+        // The session store will handle the refresh via the API response
+      } catch (err) {
+        console.error('Failed to update order:', err);
+        // Could show error toast here
+      } finally {
+        // Cleanup
+        isMouseDown = false;
+        dragStartPrice = null;
+        dragStartClientY = null;
+        setIsDragging(false);
+        setDragLineType(null);
+        setDragOrderId(null);
+        setDragPrice(null);
+        setDragStartY(null);
+        setShowGhostLines(false);
+
+        // Hide ghost lines
+        ghostTpLineRef.current?.applyOptions({ visible: false });
+        ghostSlLineRef.current?.applyOptions({ visible: false });
+
+        // Show real lines again
+        tpLineRef.current?.applyOptions({ visible: true });
+        slLineRef.current?.applyOptions({ visible: true });
+
+        // Refresh session to get updated order
+        // useSessionStore.getState().fetchSessionDetail(session.id);
+      }
+    };
+
+    // Attach event listeners to container
+    container.addEventListener('mousedown', handleMouseDown);
+    window.addEventListener('mousemove', handleMouseMove);
+    window.addEventListener('mouseup', handleMouseUp);
+
+    return () => {
+      container.removeEventListener('mousedown', handleMouseDown);
+      window.removeEventListener('mousemove', handleMouseMove);
+      window.removeEventListener('mouseup', handleMouseUp);
+    };
+  }, [session, bars, isDragging]);
   useEffect(() => {
     if (candleSeriesRef.current && bars.length > 0) {
       candleSeriesRef.current.setData(bars);
