@@ -6,7 +6,7 @@
 - [x] 1.2 Create `docker/Dockerfile.api` (Node 20 Alpine, pnpm, build + run), `docker/Dockerfile.web` (Node 20 build stage → Nginx Alpine serve stage), `docker/nginx.conf`; pending Docker daemon to verify build
 - [x] 1.3 Create `docker/docker-compose.yml` (prod: api, web, postgres) and `docker/docker-compose.dev.yml` (extends prod, adds hot-reload volumes, ports 3001/5173); pending Docker daemon to verify
 - [x] 1.4 Create `packages/shared` with TypeScript config, export `contracts.ts` (symbol specs: MYM, MNQ, ES, NQ, RTY with multiplier, tick size, exchange hours); types compile verified with `pnpm --filter=shared build`
-- [x] 1.5 Create `packages/db` with `pg` dependency, migration runner, basic structure; types compile verified with `pnpm --filter=db build`; pending: migration SQL and Docker verification
+- [x] 1.5 Create `packages/db` with `pg` dependency, migration runner (packages/db/src/migrate.ts), migration SQL (001_initial_schema.sql with sessions, trades, market_data_cache, schema_migrations tables); repositories (SessionRepository, TradeRepository, MarketDataCacheRepositoryImpl); types compile and SQL copy verified with `pnpm --filter=db build`; pending Docker verification
 - [x] 1.6 Create `packages/mcp-client` with HTTP client structure, OAuth token storage, auto-refresh logic; types compile verified with `pnpm --filter=mcp-client build`; pending: full implementation and MCP verification
 
 ## 2. Backend API (Fastify) - Runs in Docker

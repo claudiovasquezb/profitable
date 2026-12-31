@@ -1,19 +1,7 @@
-// Database package - placeholder
+// Database package - main exports
 import { Pool, PoolConfig } from 'pg';
+import { runMigrations, createPool, getMigrationStatus, type DatabaseConfig, type Migration } from './migrate';
+export * from './repositories';
 
-export interface DatabaseConfig extends PoolConfig {
-  host: string;
-  port: number;
-  database: string;
-  user: string;
-  password: string;
-}
-
-export function createPool(config: DatabaseConfig) {
-  return new Pool(config);
-}
-
-export async function runMigrations(pool: ReturnType<typeof createPool>): Promise<void> {
-  // Placeholder for migration runner
-  console.log('Migrations would run here');
-}
+export { createPool, runMigrations, getMigrationStatus };
+export type { DatabaseConfig, Migration };
