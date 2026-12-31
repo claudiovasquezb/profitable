@@ -6,6 +6,7 @@ import { marketDataRoutes } from './routes/marketData';
 import { orderRoutes } from './routes/orders';
 import { positionRoutes } from './routes/position';
 import { tradesRoutes } from './routes/trades';
+import { serializerCompiler, validatorCompiler, jsonSchemaTransform } from 'fastify-type-provider-zod';
 
 const fastify = Fastify({
   logger: {
@@ -15,6 +16,10 @@ const fastify = Fastify({
     },
   },
 });
+
+// Register Zod type provider for schema validation
+fastify.setValidatorCompiler(validatorCompiler);
+fastify.setSerializerCompiler(serializerCompiler);
 
 // Decorate fastify with db pool
 declare module 'fastify' {
@@ -51,13 +56,31 @@ process.on('SIGINT', shutdown);
 // Start server
 const start = async () => {
   try {
+    // Parse DATABASE_URL if present, otherwise use individual env vars
+    let dbConfig: { host: string; port: number; database: string; user: string; password: string };
+    
+    if (process.env.DATABASE_URL) {
+      const url = new URL(process.env.DATABASE_URL);
+      dbConfig = {
+        host: url.hostname,
+        port: parseInt(url.port || '5432', 10),
+        database: url.pathname.slice(1), // remove leading '/'
+        user: url.username,
+        password: url.password,
+      };
+    } else {
+      dbConfig = {
+        host: process.env.DB_HOST || 'localhost',
+        port: parseInt(process.env.DB_PORT || '5432', 10),
+        database: process.env.DB_NAME || 'profitable',
+        user: process.env.DB_USER || 'profitable',
+        password: process.env.DB_PASSWORD || 'profitable',
+      };
+    }
+
     // Create database pool
     const pool = createPool({
-      host: process.env.DB_HOST || 'localhost',
-      port: parseInt(process.env.DB_PORT || '5432', 10),
-      database: process.env.DB_NAME || 'profitable',
-      user: process.env.DB_USER || 'profitable',
-      password: process.env.DB_PASSWORD || 'profitable',
+      ...dbConfig,
       max: 20,
       idleTimeoutMillis: 30000,
       connectionTimeoutMillis: 2000,
