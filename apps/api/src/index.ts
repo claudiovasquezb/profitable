@@ -2,6 +2,7 @@
 import Fastify from 'fastify';
 import { createPool, runMigrations } from '@profitable/db';
 import { sessionRoutes } from './routes/sessions';
+import { marketDataRoutes } from './routes/marketData';
 
 const fastify = Fastify({
   logger: {
@@ -27,6 +28,7 @@ fastify.get('/health', async () => {
 // Register routes
 fastify.register(async (app) => {
   app.register(sessionRoutes, { prefix: '/api/sessions' });
+  app.register(marketDataRoutes, { prefix: '/api/sessions' });
 });
 
 // Graceful shutdown

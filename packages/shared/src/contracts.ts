@@ -6,6 +6,8 @@
 
 export type SupportedSymbol = 'MYM' | 'MNQ' | 'ES' | 'NQ' | 'RTY';
 
+export type Timeframe = '1s' | '5s' | '15s' | '30s' | '1m' | '5m' | '15m' | '30m' | '1h' | '4h' | '1d';
+
 export interface ContractSpec {
   symbol: SupportedSymbol;
   name: string;
