@@ -113,7 +113,7 @@ export async function runMigrations(pool: ReturnType<typeof createPool>): Promis
         await client.query(migration.sql);
 
         await client.query(
-          'INSERT INTO schema_migrations (version, name, checksum) VALUES ($1, $2, $3)',
+          'INSERT INTO schema_migrations (version, name, checksum) VALUES ($1, $2, $3) ON CONFLICT (version) DO NOTHING',
           [migration.version, migration.name, migration.checksum]
         );
 
@@ -158,23 +158,32 @@ export async function getMigrationStatus(pool: ReturnType<typeof createPool>): P
 }
 
 // CLI entry point
-if (import.meta.url === `file://${process.argv[1]}`) {
-  const config: DatabaseConfig = {
-    host: process.env.DB_HOST || 'localhost',
-    port: parseInt(process.env.DB_PORT || '5432', 10),
-    database: process.env.DB_NAME || 'profitable',
-    user: process.env.DB_USER || 'profitable',
-    password: process.env.DB_PASSWORD || 'profitable',
-  };
+async function main() {
+  // CommonJS compatible check for direct execution
+  const isMainModule = require.main === module;
+  if (isMainModule) {
+    const config: DatabaseConfig = {
+      host: process.env.DB_HOST || 'localhost',
+      port: parseInt(process.env.DB_PORT || '5432', 10),
+      database: process.env.DB_NAME || 'profitable',
+      user: process.env.DB_USER || 'profitable',
+      password: process.env.DB_PASSWORD || 'profitable',
+    };
 
-  const pool = createPool(config);
+    const pool = createPool(config);
 
-  try {
-    await runMigrations(pool);
-  } catch (err) {
-    console.error('Migration failed:', err);
-    process.exit(1);
-  } finally {
-    await pool.end();
+    try {
+      await runMigrations(pool);
+    } catch (err) {
+      console.error('Migration failed:', err);
+      process.exit(1);
+    } finally {
+      await pool.end();
+    }
   }
 }
+
+main().catch((err) => {
+  console.error('Migration failed:', err);
+  process.exit(1);
+});
