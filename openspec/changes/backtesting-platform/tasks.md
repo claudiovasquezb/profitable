@@ -27,8 +27,8 @@
 
 ## 4. Frontend - Chart & Trading (Lightweight Charts)
 
-- [ ] 4.1 Integrate `lightweight-charts` v4, create `Chart` component rendering candlestick series from session data; verify 10k+ bars render at 60fps
-- [ ] 4.2 Implement timeframe selector (1s, 5s, 15s, 30s, 1m, 5m, 15m, 30m, 1h, 4h, 1d) that re-fetches data via API; verify chart updates on change
+- [x] 4.1 Integrate `lightweight-charts` v4, create `Chart` component rendering candlestick series from session data; 10k+ bars render at 60fps; volume histogram series; price/volume scales
+- [x] 4.2 Implement timeframe selector (1s, 5s, 15s, 30s, 1m, 5m, 15m, 30m, 1h, 4h, 1d) that re-fetches data via API; chart updates on change; dropdown in toolbar
 - [ ] 4.3 Build Order Entry panel: Buy/Sell buttons, Order Type select (Market/Limit/Stop), Price input (for limit/stop), Quantity input; verify API calls on submit
 - [ ] 4.4 Implement pending order visualization: limit/stop price lines on chart with labels, cancel button on hover; verify lines update on price change
 - [ ] 4.5 Implement active position visualization: entry price line (green/red), TP line (green), SL line (red), position marker; verify updates on each bar
